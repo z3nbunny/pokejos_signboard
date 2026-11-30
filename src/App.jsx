@@ -20,6 +20,8 @@ import { app } from './firebase';
 
 import DeviceRegistration from './components/DeviceRegistration';
 
+import StagingLayoutSelector from './components/StagingLayoutSelector';
+
 let anonymousSignInPromise = null;
 
 export default function App() {
@@ -41,17 +43,44 @@ export default function App() {
     queryParams.get('screen') || 'lobby'
   ).toLowerCase();
 
-  const isMeatMenuScreen =
-    requestedScreen === 'meat';
 
-  const isSidesMenuScreen =
-    requestedScreen === 'sides';
+  // STAGING_LAYOUT_OVERRIDE
+  const requestedTestLayout =
+    queryParams.get('testLayout');
+
+  const validTestLayouts = [
+    'default',
+    'feature',
+    'meat',
+    'sides',
+    'event'
+  ];
+
+  // Only authorized admins in staging can force a layout.
+  const stagingPreview = (
+    import.meta.env.VITE_APP_ENV === 'staging'
+    && isAuthorizedAdmin
+    && validTestLayouts.includes(requestedTestLayout)
+  )
+    ? requestedTestLayout
+    : null;
+
+  const isMeatMenuScreen = stagingPreview
+    ? stagingPreview === 'meat'
+    : requestedScreen === 'meat';
+
+  const isSidesMenuScreen = stagingPreview
+    ? stagingPreview === 'sides'
+    : requestedScreen === 'sides';
 
   const isRestaurantMenuScreen =
     isMeatMenuScreen || isSidesMenuScreen;
 
+  // Forced staging previews use published staging menu data.
   const isMenuPreview =
+    !stagingPreview &&
     queryParams.get('preview') === '1';
+
 
   const [manualLayout, setManualLayout] = useState('DEFAULT');
   const [activeLayout, setActiveLayout] = useState('DEFAULT');
@@ -293,8 +322,20 @@ export default function App() {
     return <Admin />;
   }
 
-  const isFeature = activeLayout === 'FEATURE_BOARD';
-  const isEvent = activeLayout === 'EVENT_MODE';
+
+  // STAGING_EFFECTIVE_LAYOUT
+  const displayLayout =
+    stagingPreview === 'default'
+      ? 'DEFAULT'
+      : stagingPreview === 'feature'
+        ? 'FEATURE_BOARD'
+        : stagingPreview === 'event'
+          ? 'EVENT_MODE'
+          : activeLayout;
+
+  const isFeature = displayLayout === 'FEATURE_BOARD';
+  const isEvent = displayLayout === 'EVENT_MODE';
+
 
   const qrText = String(
     globalSettings.qrText || ''
@@ -302,6 +343,15 @@ export default function App() {
 
   return (
     <>
+
+      {import.meta.env.VITE_APP_ENV === 'staging'
+        && isAuthorizedAdmin && (
+          <StagingLayoutSelector
+            activeLocation={activeLocation}
+            selectedLayout={stagingPreview || 'auto'}
+          />
+        )}
+
       {/* Telemetry runs silently in the background */}
       {isDeviceUser && (
         <DeviceRegistration
