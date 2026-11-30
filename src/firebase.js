@@ -1,18 +1,84 @@
-import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
+
+import { initializeApp } from 'firebase/app';
+import { getFirestore } from 'firebase/firestore';
+
+// SIGNBOARD_FIREBASE_ENVIRONMENT
+const environment = import.meta.env.VITE_APP_ENV;
 
 const firebaseConfig = {
-    apiKey: "AIzaSyDTFFkxO08KChxLAhZiYT6xJeIbX4H0Vfs",
-    authDomain: "merchslides.firebaseapp.com",
-    projectId: "merchslides",
-    storageBucket: "merchslides.firebasestorage.app",
-    messagingSenderId: "677535900747",
-    appId: "1:677535900747:web:c5752c1dbbe45233c1d9ce",
-    measurementId: "G-RC2KH6ZRHK"
+    apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+    messagingSenderId:
+        import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+    appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
-// Initialize Firebase AND explicitly export the app
-export const app = initializeApp(firebaseConfig);
+// SIGNBOARD_FIREBASE_VALIDATION
+const missingFields = Object.entries(firebaseConfig)
+    .filter(([, value]) => !value)
+    .map(([key]) => key);
 
-// Initialize Firestore and EXPORT it so the carousel can read the data
+if (missingFields.length > 0) {
+    throw new Error(
+        `Missing Firebase configuration: ${
+            missingFields.join(', ')
+        }`
+    );
+}
+
+if (!['staging', 'production'].includes(environment)) {
+    throw new Error(
+        'Invalid SignBoard environment configuration.'
+    );
+}
+
+// SIGNBOARD_PRODUCTION_SAFETY
+const productionProjectId = 'merchslides';
+
+if (
+    import.meta.env.DEV &&
+    environment !== 'staging'
+) {
+    throw new Error(
+        'Development must connect to staging Firebase.'
+    );
+}
+
+if (
+    environment === 'staging' &&
+    firebaseConfig.projectId === productionProjectId
+) {
+    throw new Error(
+        'Staging cannot use the production Firebase project.'
+    );
+}
+
+if (
+    environment === 'production' &&
+    firebaseConfig.projectId !== productionProjectId
+) {
+    throw new Error(
+        'Production Firebase project ID mismatch.'
+    );
+}
+
+// Standard production builds must target production.
+if (
+    import.meta.env.MODE === 'production' &&
+    environment !== 'production'
+) {
+    throw new Error(
+        'Production builds must use production Firebase.'
+    );
+}
+
+console.info(
+    `[SignBoard] ${environment.toUpperCase()} Firebase:`,
+    firebaseConfig.projectId
+);
+
+// Preserve existing exports used throughout the application.
+export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
