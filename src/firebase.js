@@ -1,6 +1,11 @@
 
 import { initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import {
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager
+} from 'firebase/firestore';
+
 
 // SIGNBOARD_FIREBASE_ENVIRONMENT
 const environment = import.meta.env.VITE_APP_ENV;
@@ -22,8 +27,7 @@ const missingFields = Object.entries(firebaseConfig)
 
 if (missingFields.length > 0) {
     throw new Error(
-        `Missing Firebase configuration: ${
-            missingFields.join(', ')
+        `Missing Firebase configuration: ${missingFields.join(', ')
         }`
     );
 }
@@ -79,6 +83,16 @@ console.info(
     firebaseConfig.projectId
 );
 
-// Preserve existing exports used throughout the application.
+
+// SIGNBOARD_PERSISTENT_FIRESTORE_CACHE
+// Keep previously downloaded Firestore documents available
+// across browser and device restarts.
+
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+
+export const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+        cacheSizeBytes: 40 * 1024 * 1024,
+        tabManager: persistentMultipleTabManager()
+    })
+});
