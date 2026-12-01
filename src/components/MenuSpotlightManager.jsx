@@ -25,6 +25,13 @@ import {
     formatCentralInput, getSpotlightSeconds, parseCentralInput, validateRecurrence
 } from '../utils/menuSpotlightSchedule';
 
+import {
+    DEFAULT_IMAGE_FRAMING,
+    normalizeImageFraming
+} from '../utils/imageFraming';
+
+import FramedImage from './FramedImage';
+
 const LOCATIONS = [
     { id: 'brodie', label: 'Brodie' },
     { id: 'parmer', label: 'Parmer' },
@@ -37,57 +44,10 @@ const SPOTLIGHT_LAYOUT_MODES = new Set([
     'image_text'
 ]);
 
-const DEFAULT_IMAGE_FRAMING = {
-    zoom: 1,
-    x: 50,
-    y: 50
-};
-
 const normalizeSpotlightLayoutMode = (value) =>
     SPOTLIGHT_LAYOUT_MODES.has(value)
         ? value
         : 'text';
-
-const normalizeFramingNumber = (
-    value,
-    fallback,
-    minimum,
-    maximum
-) => {
-    const numericValue = Number(value);
-
-    if (!Number.isFinite(numericValue)) {
-        return fallback;
-    }
-
-    return Math.min(
-        maximum,
-        Math.max(minimum, numericValue)
-    );
-};
-
-const normalizeSpotlightImageFraming = (
-    framing
-) => ({
-    zoom: normalizeFramingNumber(
-        framing?.zoom,
-        1,
-        1,
-        3
-    ),
-    x: normalizeFramingNumber(
-        framing?.x,
-        50,
-        0,
-        100
-    ),
-    y: normalizeFramingNumber(
-        framing?.y,
-        50,
-        0,
-        100
-    )
-});
 
 const defaultWeeklyRule = () => ({
     type: 'weekly', timeZone: SPOTLIGHT_TIME_ZONE,
@@ -117,7 +77,7 @@ const snapshotToSpotlight = (snapshot) => {
         imageUrl: data.imageUrl || '',
         imageAlt: data.imageAlt || '',
         imageFraming:
-            normalizeSpotlightImageFraming(
+            normalizeImageFraming(
                 data.imageFraming
             ),
         label: data.label || '',
@@ -541,7 +501,7 @@ export default function MenuSpotlightManager({
                             draft.imageAlt || ''
                         ).trim(),
                     imageFraming:
-                        normalizeSpotlightImageFraming(
+                        normalizeImageFraming(
                             draft.imageFraming
                         ),
                     label: draft.label.trim(),
@@ -688,13 +648,15 @@ export default function MenuSpotlightManager({
                                     : 'border-border hover:border-blue-400'}`}>
                                 <div className="relative flex aspect-[2/1] items-center justify-center overflow-hidden bg-black p-3 text-center text-white">
                                     {card.layoutMode !== 'text' && card.imageUrl ? (
-                                        <img src={card.imageUrl} alt={card.imageAlt || card.title || 'Ad preview'}
+
+                                        <FramedImage
+                                            src={card.imageUrl}
+                                            alt={card.imageAlt || card.title || 'Ad preview'}
+                                            framing={card.imageFraming}
+                                            objectFit="cover"
                                             className="absolute inset-0 h-full w-full object-cover"
-                                            style={{
-                                                objectPosition: `${card.imageFraming.x}% ${card.imageFraming.y}%`,
-                                                transform: `scale(${card.imageFraming.zoom})`,
-                                                transformOrigin: `${card.imageFraming.x}% ${card.imageFraming.y}%`
-                                            }} />
+                                        />
+
                                     ) : <span className="text-sm font-black">{card.title || 'Blank ad'}</span>}
                                     {card.layoutMode === 'image_text' && card.imageUrl && (
                                         <span className="relative rounded-lg bg-black/70 px-3 py-2 text-sm font-black">{card.title || 'Add a headline'}</span>

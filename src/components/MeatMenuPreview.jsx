@@ -15,6 +15,8 @@ import {
     isMenuItemSoldOut
 } from '../services/menuAvailability';
 
+import FramedImage from './FramedImage';
+
 const MEAT_TEXT_CLASSES = {
     sectionTitle:
         MENU_TEXT_CLASSES.sectionTitle
@@ -887,48 +889,6 @@ function PreviewSpotlight({
     const usesTextOverlay =
         layoutMode === 'image_text';
 
-    const framing =
-        displayedSpotlight.imageFraming || {};
-
-    const normalizeFramingValue = (
-        value,
-        fallback,
-        minimum,
-        maximum
-    ) => {
-        const numericValue = Number(value);
-
-        if (!Number.isFinite(numericValue)) {
-            return fallback;
-        }
-
-        return Math.min(
-            maximum,
-            Math.max(minimum, numericValue)
-        );
-    };
-
-    const safeFraming = {
-        zoom: normalizeFramingValue(
-            framing.zoom,
-            1,
-            1,
-            3
-        ),
-        x: normalizeFramingValue(
-            framing.x,
-            50,
-            0,
-            100
-        ),
-        y: normalizeFramingValue(
-            framing.y,
-            50,
-            0,
-            100
-        )
-    };
-
     return (
         <section
             aria-label={
@@ -946,25 +906,21 @@ function PreviewSpotlight({
                 )
             }
         >
+
             {usesImage && (
-                <img
+                <FramedImage
                     src={imageUrl}
                     alt={
                         displayedSpotlight.imageAlt
                         || displayedSpotlight.title
                         || ''
                     }
+                    framing={displayedSpotlight.imageFraming}
+                    objectFit="cover"
                     className="absolute inset-0 w-full h-full object-cover"
-                    style={{
-                        objectPosition:
-                            `${safeFraming.x}% ${safeFraming.y}%`,
-                        transform:
-                            `scale(${safeFraming.zoom})`,
-                        transformOrigin:
-                            `${safeFraming.x}% ${safeFraming.y}%`
-                    }}
                 />
             )}
+
 
             {usesTextOverlay && (
                 <div className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-black/70 to-transparent" />
