@@ -29,6 +29,10 @@ import SidesMenuPreview from './SidesMenuPreview';
 import MeatMenuPreview from './MeatMenuPreview';
 import MenuAvailabilityPreview from './MenuAvailabilityPreview';
 
+import {
+    createLocationMenuDisplayModel
+} from '../utils/menuLocationDrinks';
+
 const LOCATION_LABELS = {
     brodie: 'Brodie',
     parmer: 'Parmer',
@@ -527,18 +531,26 @@ function SoldOutMenuPanel({
         locationId
     ]);
 
+    const locationMenu = useMemo(
+        () => createLocationMenuDisplayModel(
+            publishedMenu,
+            locationId
+        ),
+        [publishedMenu, locationId]
+    );
+
     const displaySoldOutItems = useMemo(
         () => createMenuAvailabilityDisplayModel(
-            publishedMenu,
+            locationMenu,
             soldOutItems
         ),
-        [publishedMenu, soldOutItems]
+        [locationMenu, soldOutItems]
     );
 
     const visibleSections = useMemo(() => {
         const seenIds = new Set();
 
-        return (publishedMenu?.sections || [])
+        return (locationMenu?.sections || [])
             .filter(
                 (section) => section.enabled !== false
             )
@@ -561,7 +573,7 @@ function SoldOutMenuPanel({
                     .flatMap((item) =>
                         getAvailabilityRows(
                             item,
-                            publishedMenu
+                            locationMenu
                         )
                     )
                     .filter((item) => {
@@ -576,7 +588,7 @@ function SoldOutMenuPanel({
             .filter(
                 (section) => section.items.length > 0
             );
-    }, [publishedMenu]);
+    }, [locationMenu]);
 
     const activeSoldOutCount = useMemo(
         () => {
@@ -622,7 +634,7 @@ function SoldOutMenuPanel({
                 menuId: activeMenuId,
                 itemId: item.id,
                 legacyItemIds: getMenuItemLegacyIds(
-                    publishedMenu,
+                    locationMenu,
                     item.id
                 ),
                 soldOut: nextSoldOut,

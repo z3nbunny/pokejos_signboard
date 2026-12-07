@@ -1199,7 +1199,6 @@ function DrinkAvailabilityPanel({
                 }
                 brandIds={
                     Array.isArray(fountainFlavorSettings.brandIds)
-                        && fountainFlavorSettings.brandIds.length > 0
                         ? fountainFlavorSettings.brandIds
                         : undefined
                 }

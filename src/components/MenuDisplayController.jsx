@@ -17,6 +17,10 @@ import {
 
 import { useMenuSpotlights } from '../hooks/useMenuSpotlight';
 
+import {
+    createLocationMenuDisplayModel
+} from '../utils/menuLocationDrinks';
+
 function DisplayMessage({
     heading,
     message,
@@ -228,16 +232,21 @@ export default function MenuDisplayController({
         );
     }
 
+    const locationMenu = createLocationMenuDisplayModel(
+        displayedMenu,
+        activeLocation
+    );
+
     const displaySoldOutItems =
         createMenuAvailabilityDisplayModel(
-            displayedMenu,
+            locationMenu,
             soldOutItems
         );
 
     return (
         <div className="w-screen h-screen overflow-hidden bg-[#0d0d0c] select-none">
             <PreviewComponent
-                menu={displayedMenu}
+                menu={locationMenu}
                 spotlights={activeSpotlights}
                 soldOutItems={displaySoldOutItems}
                 currentTime={currentTime}
