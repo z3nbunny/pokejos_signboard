@@ -167,7 +167,13 @@ function FountainFlavorGrid({
             )}
 
             {badgeBrands.length > 0 && (
-                <div className="grid grid-cols-4 gap-[0.48cqw] px-[2.75cqw]">
+                <div
+                    className="grid gap-[0.48cqw] px-[2.75cqw]"
+                    style={{
+                        gridTemplateColumns:
+                            `repeat(${Math.min(badgeBrands.length, 4)}, minmax(0, 1fr))`
+                    }}
+                >
                     {badgeBrands.map((brand) => (
                         <BrandTile
                             key={brand.id}
@@ -186,14 +192,17 @@ function FountainFlavorGrid({
                 <div
                     className={`
                         grid
-                        grid-cols-4
                         gap-[0.3cqw]
                         px-[1.3cqw]
                         ${badgeBrands.length > 0
                             ? 'mt-[0.28cqw]'
                             : ''
                         }
-                    `}
+    `}
+                    style={{
+                        gridTemplateColumns:
+                            `repeat(${Math.min(wordmarkBrands.length, 4)}, minmax(0, 1fr))`
+                    }}
                 >
                     {wordmarkBrands.map((brand) => (
                         <BrandTile

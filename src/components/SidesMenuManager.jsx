@@ -25,6 +25,17 @@ import { SIDES_MENU_SEED } from '../data/sidesMenuSeed';
 
 import MenuLanguageToggle from './MenuLanguageToggle';
 
+import {
+    DEFAULT_FOUNTAIN_DRINK_BRAND_IDS,
+    getFountainDrinkBrands
+} from '../data/fountainDrinkBrands';
+
+import LocationDrinksEditor from './LocationDrinksEditor';
+
+import {
+    createLocationMenuDisplayModel
+} from '../utils/menuLocationDrinks';
+
 const MENU_ID = 'sides';
 
 const MENU_PREVIEW_LOCATIONS = [
@@ -36,10 +47,13 @@ const MENU_PREVIEW_LOCATIONS = [
         id: 'parmer',
         label: 'Parmer'
     },
-    {
+        {
         id: 'round_rock',
         label: 'Round Rock'
-    }
+    },
+    ...(import.meta.env.VITE_APP_ENV === 'staging'
+        ? [{ id: 'sandbox', label: 'Sandbox (Test Only)' }]
+        : [])
 ];
 
 const DEFAULT_DISPLAY_NOTICES =
@@ -317,7 +331,7 @@ const createCleanMenu = (menu) => ({
     }))
 });
 
-const validateMenu = (menu) => {
+const validateBaseMenu = (menu) => {
     const cleanMenu = createCleanMenu(menu);
 
     if (!cleanMenu.title) {
@@ -442,6 +456,50 @@ const validateMenu = (menu) => {
     }
 
     return cleanMenu;
+};
+
+const cleanFountainFlavors = (settings) => ({
+    enabled: settings?.enabled !== false,
+    brandIds: Array.from(new Set(
+        getFountainDrinkBrands(
+            Array.isArray(settings?.brandIds)
+                ? settings.brandIds
+                : DEFAULT_FOUNTAIN_DRINK_BRAND_IDS
+        ).map((brand) => brand.id)
+    ))
+});
+
+const validateMenu = (menu) => {
+    const cleanMenu = validateBaseMenu(menu);
+    const drinksByLocation = {};
+
+    for (const [locationId, settings] of Object.entries(
+        menu.drinksByLocation || {}
+    )) {
+        if (settings?.section?.id !== 'drinks') {
+            throw new Error(
+                `${locationId} needs a valid Drinks section.`
+            );
+        }
+
+        const localMenu = validateBaseMenu({
+            ...menu,
+            sections: [settings.section]
+        });
+
+        drinksByLocation[locationId] = {
+            section: localMenu.sections[0],
+            fountainFlavors: cleanFountainFlavors(
+                settings.fountainFlavors ?? menu.fountainFlavors
+            )
+        };
+    }
+
+    return {
+        ...cleanMenu,
+        fountainFlavors: cleanFountainFlavors(menu.fountainFlavors),
+        drinksByLocation
+    };
 };
 
 export default function SidesMenuManager({
@@ -1170,8 +1228,13 @@ export default function SidesMenuManager({
         );
     }
 
+    const previewMenu = createLocationMenuDisplayModel(
+        draftMenu,
+        previewLocationId
+    );
+
     const sections = draftMenu.sections || [];
-    const itemCount = sections.reduce(
+    const itemCount = (previewMenu.sections || []).reduce(
         (total, section) =>
             total + (section.items || []).length,
         0
@@ -1184,6 +1247,10 @@ export default function SidesMenuManager({
                     (item) =>
                         !item.pricingGroupId
                         && (item.priceOptions || []).length > 0
+                        && (
+                            section.id !== 'drinks'
+                            || ['domestic_beer', 'imported_beer'].includes(item.id)
+                        )
                 )
                 .map((item) => ({
                     sectionId: section.id,
@@ -1222,7 +1289,7 @@ export default function SidesMenuManager({
 
                     <div className="w-[min(96vw,160vh)] aspect-video overflow-hidden shadow-2xl">
                         <SidesMenuPreview
-                            menu={draftMenu}
+                            menu={previewMenu}
                         />
                     </div>
                 </div>,
@@ -1352,7 +1419,7 @@ export default function SidesMenuManager({
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                             <MenuPreviewThumbnail label="Working Sides Menu preview">
                                 <SidesMenuPreview
-                                    menu={draftMenu}
+                                    menu={previewMenu}
                                 />
                             </MenuPreviewThumbnail>
 
@@ -1504,7 +1571,7 @@ export default function SidesMenuManager({
 
                     <div className="w-full aspect-video overflow-hidden rounded-2xl border border-border bg-black shadow-xl">
                         <SidesMenuPreview
-                            menu={draftMenu}
+                            menu={previewMenu}
                         />
                     </div>
 
@@ -1815,11 +1882,11 @@ export default function SidesMenuManager({
                     <div className="space-y-4 border-t border-border pt-6">
                         <div>
                             <h4 className="font-bold text-text-primary">
-                                Drinks and Individual Prices
+                                Shared Beer and Individual Prices
                             </h4>
                             <p className="mt-1 text-sm text-text-secondary">
-                                These items do not use a shared pricing
-                                group and may be changed independently.
+                                Beer prices apply at every location.
+                                Edit other drink prices in Drinks by Location below.
                             </p>
                         </div>
 
@@ -1943,56 +2010,67 @@ export default function SidesMenuManager({
                     </p>
                 </div>
 
-                {sections.map((section) => (
-                    <MenuEditorCard
-                        key={section.id}
-                        showAccent
-                        className="rounded-3xl"
-                    >
-                        <MenuWorkspacePanel
-                            panelKey={`sides-section-${section.id}`}
-                            title={
-                                section.titleEs
-                                    ? `${section.title} / ${section.titleEs}`
-                                    : section.title
-                            }
-                            description={`${(section.items || []).length} items · ${(section.modifiers || []).length} modifiers`}
-                            summary={
-                                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-text-secondary">
-                                    <span>
-                                        {(section.items || [])
-                                            .filter(
-                                                (item) =>
-                                                    item.enabled !== false
-                                            )
-                                            .length}{' '}
-                                        visible
-                                    </span>
+                <LocationDrinksEditor
+                    menu={draftMenu}
+                    locationId={previewLocationId}
+                    locations={MENU_PREVIEW_LOCATIONS}
+                    onLocationChange={setPreviewLocationId}
+                    onChange={applyDraftUpdate}
+                    disabled={saving || publishing}
+                />
 
-                                    {section.enabled === false && (
-                                        <span className="rounded-full bg-zinc-200 px-2.5 py-1 uppercase text-zinc-700">
-                                            Section hidden
-                                        </span>
-                                    )}
-                                </div>
-                            }
+                {sections
+                    .filter((section) => section.id !== 'drinks')
+                    .map((section) => (
+                        <MenuEditorCard
+                            key={section.id}
+                            showAccent
+                            className="rounded-3xl"
                         >
-                            <SidesMenuSectionEditor
-                                section={section}
-                                pricingGroups={
-                                    draftMenu.pricingGroups || []
+                            <MenuWorkspacePanel
+                                panelKey={`sides-section-${section.id}`}
+                                title={
+                                    section.titleEs
+                                        ? `${section.title} / ${section.titleEs}`
+                                        : section.title
                                 }
-                                disabled={saving || publishing}
-                                onChange={(nextSection) =>
-                                    updateSection(
-                                        section.id,
-                                        nextSection
-                                    )
+                                description={`${(section.items || []).length} items · ${(section.modifiers || []).length} modifiers`}
+                                summary={
+                                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-text-secondary">
+                                        <span>
+                                            {(section.items || [])
+                                                .filter(
+                                                    (item) =>
+                                                        item.enabled !== false
+                                                )
+                                                .length}{' '}
+                                            visible
+                                        </span>
+
+                                        {section.enabled === false && (
+                                            <span className="rounded-full bg-zinc-200 px-2.5 py-1 uppercase text-zinc-700">
+                                                Section hidden
+                                            </span>
+                                        )}
+                                    </div>
                                 }
-                            />
-                        </MenuWorkspacePanel>
-                    </MenuEditorCard>
-                ))}
+                            >
+                                <SidesMenuSectionEditor
+                                    section={section}
+                                    pricingGroups={
+                                        draftMenu.pricingGroups || []
+                                    }
+                                    disabled={saving || publishing}
+                                    onChange={(nextSection) =>
+                                        updateSection(
+                                            section.id,
+                                            nextSection
+                                        )
+                                    }
+                                />
+                            </MenuWorkspacePanel>
+                        </MenuEditorCard>
+                    ))}
             </div>
 
             <div className="sticky bottom-4 flex flex-col gap-4 rounded-2xl border border-border bg-surface/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">

@@ -92,9 +92,59 @@ export default function Admin() {
     const { userData } = useAuth();
 
     // Create a state to track which location the Super Admin is currently looking at.
-    const [activeLocation, setActiveLocation] = useState(
-        userData?.role === 'location_admin' ? userData.locationId : 'brodie'
-    );
+
+    const [activeLocation, setActiveLocation] = useState(() => {
+        if (userData?.role === 'location_admin') {
+            return userData.locationId;
+        }
+
+        if (import.meta.env.VITE_APP_ENV === 'staging') {
+            const requestedLocation =
+                new URLSearchParams(
+                    window.location.search
+                ).get('location');
+
+            const stagingLocations = [
+                'brodie',
+                'parmer',
+                'round_rock',
+                'sandbox'
+            ];
+
+            if (stagingLocations.includes(requestedLocation)) {
+                return requestedLocation;
+            }
+        }
+
+        return 'brodie';
+    });
+
+
+    // SIGNBOARD_SYNC_STAGING_LOCATION_HISTORY
+    const handleLocationChange = (event) => {
+        const nextLocation = event.target.value;
+
+        setActiveLocation(nextLocation);
+
+        if (import.meta.env.VITE_APP_ENV === 'staging') {
+            const updatedUrl = new URL(window.location.href);
+
+            updatedUrl.searchParams.set(
+                'location',
+                nextLocation
+            );
+
+            window.history.replaceState(
+                window.history.state,
+                '',
+                updatedUrl.pathname +
+                updatedUrl.search +
+                updatedUrl.hash
+            );
+        }
+    };
+
+
 
     // --- NEW THEME STATE ---
     const [isDarkMode, setIsDarkMode] = useState(false);
@@ -571,12 +621,19 @@ export default function Admin() {
                         {userData?.role === 'super_admin' ? (
                             <select
                                 value={activeLocation}
-                                onChange={(e) => setActiveLocation(e.target.value)}
+                                onChange={handleLocationChange}
                                 className="px-4 py-2 bg-surface border border-border rounded-lg text-sm font-bold text-text-primary focus:ring-2 focus:ring-accent outline-none shadow-sm cursor-pointer"
                             >
                                 <option value="brodie">Brodie Oaks (Home Store)</option>
                                 <option value="parmer">Parmer</option>
                                 <option value="round_rock">Round Rock</option>
+
+                                {import.meta.env.VITE_APP_ENV === 'staging' && (
+                                    <option value="sandbox">
+                                        Sandbox (Test Only)
+                                    </option>
+                                )}
+
                             </select>
                         ) : (
                             <div className="px-4 py-2 bg-surface border border-border rounded-lg text-sm font-bold text-text-primary shadow-sm uppercase tracking-wider">
@@ -585,9 +642,33 @@ export default function Admin() {
                         )}
 
                         <div className="flex gap-3">
-                            <button onClick={() => window.location.hash = ''} className="px-5 py-2.5 bg-surface hover:bg-border text-text-primary rounded-full text-xs font-semibold tracking-wide border border-border transition-colors shadow-sm">
+
+                            <button
+
+                                onClick={() => {
+                                    // SIGNBOARD_VIEW_SELECTED_LOCATION
+                                    const displayUrl = new URL(window.location.href);
+
+                                    displayUrl.searchParams.set(
+                                        'location',
+                                        activeLocation
+                                    );
+
+                                    displayUrl.searchParams.delete('testLayout');
+                                    displayUrl.searchParams.delete('screen');
+                                    displayUrl.searchParams.delete('device');
+                                    displayUrl.searchParams.delete('preview');
+
+                                    displayUrl.hash = '';
+
+                                    window.location.assign(displayUrl.toString());
+                                }}
+
+                                className="px-5 py-2.5 bg-surface hover:bg-border text-text-primary rounded-full text-xs font-semibold tracking-wide border border-border transition-colors shadow-sm"
+                            >
                                 View Live Display
                             </button>
+
                             <button onClick={() => setIsDarkMode(!isDarkMode)} className="px-5 py-2.5 bg-surface hover:bg-border text-text-primary rounded-full text-xs font-semibold tracking-wide border border-border transition-colors shadow-sm">
                                 {isDarkMode ? '☀️ Light' : '🌙 Dark'}
                             </button>
