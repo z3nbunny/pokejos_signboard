@@ -1,4 +1,4 @@
-const SHARED_BEER_ITEM_IDS = new Set([
+export const SHARED_BEER_ITEM_IDS = new Set([
     'domestic_beer',
     'imported_beer'
 ]);
