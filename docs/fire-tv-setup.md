@@ -129,7 +129,7 @@ The section names follow Fully's published configuration guide. Labels can diffe
 | Fully's own scheduled sleep | Settings > Power Settings > Schedule Wakeup and Sleep (PLUS) | Check for unwanted entries; the application has its own hours described below. |
 | Hide browser/system bars | Settings > Toolbars and Appearance | Turn off Show Navigation Bar, Show Status Bar, Show Action Bar, Show Address Bar, Show Tabs, and Show Progress Bar where present. |
 | Preserve pairing storage | Settings > Web Auto Reload | Keep Delete Webstorage on Auto Reload and Delete Cookies on Auto Reload off. Check any Basic Web Automation rules under Advanced Web Settings for storage/cookie deletion too. |
-| Startup option location | Settings > Device Management > Launch on Boot | Reference only; manual launch remains the standard Fire Stick recovery procedure below. |
+| Startup option location | Settings > Device Management > Launch on Boot | Verify behavior on the installed Fire Stick with a cold power test. Use manual launch if it returns to Fire TV Home. |
 
 ### Microphone-free setup and dashboard control
 
@@ -170,13 +170,28 @@ For the **TV panel itself**, use the TV's own remote: **Menu/Settings > System, 
 
 Fully's Keep Screen On does not configure the TV's own power timers. Check the Fire Stick's local time/time zone. The current application attempts scheduled wake at **10:00 AM** and sleep at **9:30 PM**, using the device's local time. This is separate from Fully's timers, and actual screen-control support varies on Fire TV. Test the intended closing/opening behavior rather than assuming it works.
 
-### Launch on boot: manual opening is the expected workflow
+### Verify automatic launch on the installed Fire Stick
 
-The existing Fire Stick setup has not provided reliable automatic launch into Fully. **Do not treat Fully's Launch on Boot switch as a working startup solution on its own.**
+Use the cold power test in section 10 to verify hands-off startup on each installation. Fully's Launch on Boot switch alone does not establish that Fully will open on that Fire OS version. Fully documents optional, device-specific ADB permissions for autostart. Record any such change and test it on the actual device.
 
-After a reboot or power failure, expect Fire TV Home and have staff open Fully manually. It can be opened from Apps, or from Settings > Applications > Manage Installed Applications > Fully Kiosk Browser > Launch Application.
+If the Fire Stick returns to Fire TV Home, open Fully from Apps or **Settings > Applications > Manage Installed Applications > Fully Kiosk Browser > Launch Application**.
 
-Fully documents extra ADB permissions that may enable autostart on some Fire TV versions. That is a separate, device-specific procedure, not part of this standard setup. Record and verify any such modification before depending on it.
+### Parmer power and Wi-Fi setup
+
+- Set both menu TVs to return to **HDMI 3** when power is restored. Verify the lobby TV's input separately.
+- Keep the TP-Link RE1300X Wi-Fi extender on an **always-on outlet** roughly halfway between the access point and the displays. Confirm the extender stays powered when staff use the TV power switch and its Signal LED stays solid blue.
+- Join the approved extender Wi-Fi network explicitly on each of the three Fire Sticks (meat menu, sides menu, and lobby). The extender has its own network name. Use the SSID in the internal site notes when replacing a Fire Stick.
+
+| Fully settings menu | Setting | Parmer value |
+| --- | --- | --- |
+| Web Browsing Settings | Wait for Network Connection | On |
+| Web Auto Reload | Auto Reload on Network Reconnect | On |
+| Web Auto Reload | Auto Reload on Internet Reconnect | On |
+| Web Auto Reload | Auto Reload after Page Error | 15 seconds |
+| Web Auto Reload | Skip Auto Reload if Showing the Start URL | Off |
+| Web Auto Reload | Load Current Page on Auto Reload | Off |
+
+Network reconnect reacts to the device rejoining a network. Internet reconnect reloads when Fully detects that internet access has returned, which can happen after the Fire Stick joins Wi-Fi. Either setting may cause a reload when connectivity returns. If the displays reload several times in a row, check the extender's power, placement, and upstream signal. A white screen can occur even when Fully does not detect a page-load error.
 
 ## 7. Approve pairing
 
@@ -234,11 +249,14 @@ Pass only when the display remains visible and responsive throughout intended di
 
 - [ ] Restart the Fire Stick and record where it lands.
 - [ ] If Fire TV Home appears, open Fully manually and confirm the correct URL, pairing, and content remain.
-- [ ] Disconnect and restore power to the TV and Fire Stick, then check TV power/input behavior separately from Fire Stick startup.
+- [ ] Disconnect and restore power using the switch staff normally use, where applicable. Check TV power and HDMI input separately from Fire Stick startup. If the site uses an always-on extender, verify that it stays powered during the test.
+- [ ] Confirm the Fire Stick reconnects to the intended Wi-Fi and Fully shows the correct content without remote input before marking the installation as hands-off.
 - [ ] If the TV itself stays off, document how staff turn it on; Fully cannot solve the TV's power-restoration behavior.
 - [ ] Confirm microphone/Record Audio permission remains denied and Fully Remote Administration remains off.
 - [ ] Confirm heartbeat, screenshot (if supported under this configuration), and Reload work again.
-- [ ] Show staff how to turn on the TV, select the input, and open Fully after an outage.
+- [ ] Show staff the normal startup procedure and how to select the input and open Fully if manual recovery is needed.
+
+**Parmer field test, December 7, 2026.** With the extender on the always-on outlet, both menus and the lobby signboard came back on their own after the normal TV power cycle. No manual URL reload was needed.
 
 Prefer Reload for routine recovery. The previous app restart/reboot workflow could return to Fire TV Home.
 
@@ -254,11 +272,13 @@ Prefer Reload for routine recovery. The previous app restart/reboot workflow cou
 | PIN does not take effect | Complete the kiosk activation/restart prompt and reopen Fully. |
 | Wrong or missing content | Check location, screen parameter, publication/schedule, and absence of draft preview mode. |
 | TV goes dark after hours | Check the TV's own timers, Fire TV idle settings, Fully timers, and application hours. Record whether heartbeat continues and whether the panel is powered on. |
-| Home appears after power restoration | Open Fully manually; automatic launch is not part of the verified standard setup. |
+| Home appears after power restoration | Open Fully manually. Verify automatic launch with a cold power test on that installation. |
+| Signboard stays white after startup | Check Wi-Fi and upstream internet access. If the display stays white after connectivity returns, use Fully's Reload Start URL and verify the correct content appears. |
+| Multiple displays reload repeatedly | Check whether the extender has a stable upstream connection and remains powered. Fully can reload each time network or internet access returns when the corresponding setting is enabled. |
 
 ## References and maintenance
 
-Official links checked October 27, 2026. Installation steps follow the Downloader route previously used for this project and current publisher guidance; this documentation update does not represent a new hardware test.
+Installer and licensing references were checked October 27, 2026. The Parmer power-restoration test is recorded in section 10.
 
 - [Downloader by AFTVnews](https://www.aftvnews.com/downloader/).
 - [Amazon staff instructions for exposing Developer Options](https://www.amazonforum.com/s/question/0D56Q0000CYCOxqSQH/i-dont-see-developer-options-under-my-fire-tv?language=en_US).
@@ -271,6 +291,8 @@ Official links checked October 27, 2026. Installation steps follow the Downloade
 - [Fully JavaScript interface](https://www.fully-kiosk.com/docs/en/api/javascript).
 - [Fully motion detection settings](https://www.fully-kiosk.com/docs/en/configuration/motion-detection).
 - [Fully web content settings](https://www.fully-kiosk.com/docs/en/configuration/web-content).
+- [Fully web browsing settings](https://www.fully-kiosk.com/docs/en/configuration/web-browsing).
+- [Fully guidance for connection issues](https://www.fully-kiosk.com/docs/en/faq/errors).
 - [Fully remote administration settings](https://www.fully-kiosk.com/docs/en/configuration/remote-administration).
 - [Fully screensaver settings](https://www.fully-kiosk.com/docs/en/configuration/screensaver).
 - [Fully toolbar settings](https://www.fully-kiosk.com/docs/en/configuration/toolbars-appearance).
