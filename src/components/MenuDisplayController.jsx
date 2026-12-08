@@ -45,7 +45,18 @@ function DisplayMessage({
     );
 }
 
-export default function MenuDisplayController({
+export default function MenuDisplayController(props) {
+    const menuKey = JSON.stringify([
+        props.activeLocation,
+        props.deviceId,
+        props.menuId,
+        props.previewMode ?? false
+    ]);
+
+    return <MenuDisplay key={menuKey} {...props} />;
+}
+
+function MenuDisplay({
     activeLocation,
     deviceId,
     previewMode = false,
@@ -82,51 +93,69 @@ export default function MenuDisplayController({
                 menuId
             );
 
-        const unsubscribe = onSnapshot(
-            menuRef,
-            (snapshot) => {
-                if (!snapshot.exists()) {
-                    setDisplayedMenu(null);
-                    setMenuStatus(
+        let unsubscribe;
+        let retryTimer;
+
+        function subscribeToMenu() {
+            unsubscribe = onSnapshot(
+                menuRef,
+                { includeMetadataChanges: !previewMode },
+                (snapshot) => {
+                    if (!snapshot.exists()) {
+                        // A cache miss does not confirm that the menu was unpublished.
+                        if (!previewMode && snapshot.metadata.fromCache) {
+                            return;
+                        }
+
+                        setDisplayedMenu(null);
+                        setMenuStatus(
+                            previewMode ? 'preview-missing' : 'missing'
+                        );
+                        return;
+                    }
+
+                    const snapshotData = snapshot.data();
+                    const menuData =
+                        previewMode && snapshotData.menu
+                            ? snapshotData.menu
+                            : snapshotData;
+
+                    setDisplayedMenu({
+                        id: snapshot.id,
+                        ...menuData
+                    });
+                    setMenuStatus('ready');
+                },
+                (error) => {
+                    console.error(
                         previewMode
-                            ? 'preview-missing'
-                            : 'missing'
+                            ? `Unable to load ${menuLabel} TV preview:`
+                            : `Unable to load published ${menuLabel}:`,
+                        error
                     );
-                    return;
+
+                    const canRetry = !previewMode && (
+                        error.code === 'unavailable'
+                        || error.code === 'deadline-exceeded'
+                    );
+
+                    if (canRetry) {
+                        retryTimer = window.setTimeout(subscribeToMenu, 5000);
+                        return;
+                    }
+
+                    setDisplayedMenu(null);
+                    setMenuStatus('error');
                 }
+            );
+        }
 
-                const snapshotData = snapshot.data();
+        subscribeToMenu();
 
-                /*
-                 * A TV preview stores its menu inside a menu field.
-                 * Published documents store the menu directly.
-                 */
-                const menuData =
-                    previewMode && snapshotData.menu
-                        ? snapshotData.menu
-                        : snapshotData;
-
-                setDisplayedMenu({
-                    id: snapshot.id,
-                    ...menuData
-                });
-
-                setMenuStatus('ready');
-            },
-            (error) => {
-                console.error(
-                    previewMode
-                        ? `Unable to load ${menuLabel} TV preview:`
-                        : `Unable to load published ${menuLabel}:`,
-                    error
-                );
-
-                setDisplayedMenu(null);
-                setMenuStatus('error');
-            }
-        );
-
-        return () => unsubscribe();
+        return () => {
+            window.clearTimeout(retryTimer);
+            unsubscribe();
+        };
     }, [
         activeLocation,
         deviceId,

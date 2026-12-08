@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "test:spotlights": "node --test tests/menuSpotlights.test.js"
+    "test:spotlights": "node --test tests/menuSpotlights.test.js",
+    "build:staging": "vite build --mode staging",
+    "preview:staging": "vite preview --mode staging --port 4174 --strictPort"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
@@ -35,6 +37,15 @@
     "globals": "^17.6.0",
     "postcss": "^8.5.15",
     "tailwindcss": "^4.3.1",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.13.6"
+    },
+    "workbox-build": {
+      "glob": "14.0.6"
+    }
   }
 }
