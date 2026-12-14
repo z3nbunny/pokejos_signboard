@@ -6,7 +6,18 @@ export default function Weather({ isFeature }) {
     const [weather, setWeather] = useState({ temp: '--', id: 800, iconCode: '01d' });
 
     useEffect(() => {
+        let stopped = false;
+        let requestInFlight = false;
+        let retryTimer;
+
         const fetchWeather = async () => {
+            if (stopped || requestInFlight) {
+                return;
+            }
+
+            requestInFlight = true;
+            window.clearTimeout(retryTimer);
+
             try {
                 const API_KEY = "25e905923b52230f8344bb3cbff4b588";
                 const CITY = "Austin,US";
@@ -17,7 +28,12 @@ export default function Weather({ isFeature }) {
                 if (!response.ok) throw new Error("API not active yet");
 
                 const data = await response.json();
-                if (data.main && data.weather && data.weather.length > 0) {
+                if (
+                    !stopped
+                    && data.main
+                    && data.weather
+                    && data.weather.length > 0
+                ) {
                     setWeather({
                         temp: Math.round(data.main.temp),
                         id: data.weather[0].id,         // e.g., 721 for Haze
@@ -25,13 +41,41 @@ export default function Weather({ isFeature }) {
                     });
                 }
             } catch {
-                console.error("Weather fetch failed.");
+                if (!stopped) {
+                    console.error(
+                        'Weather fetch failed; retrying in 30 seconds.'
+                    );
+
+                    retryTimer = window.setTimeout(
+                        fetchWeather,
+                        30 * 1000
+                    );
+                }
+            } finally {
+                requestInFlight = false;
             }
         };
 
         fetchWeather();
-        const interval = setInterval(fetchWeather, 15 * 60 * 1000);
-        return () => clearInterval(interval);
+
+        window.addEventListener('online', fetchWeather);
+
+        const interval = window.setInterval(
+            fetchWeather,
+            15 * 60 * 1000
+        );
+
+        return () => {
+            stopped = true;
+
+            window.clearInterval(interval);
+            window.clearTimeout(retryTimer);
+
+            window.removeEventListener(
+                'online',
+                fetchWeather
+            );
+        };
     }, []);
 
     // The Engine: Maps OWM's strict IDs to Meteocon's file names

@@ -1,0 +1,34 @@
+{
+  "hosting": {
+    "site": "pok-e-jo-s-signboard-staging",
+    "public": "staging-hosting",
+    "ignore": [
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "/pokejos_signboard/",
+        "type": 302
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/pokejos_signboard/**",
+        "destination": "/pokejos_signboard/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ]
+  }
+}
