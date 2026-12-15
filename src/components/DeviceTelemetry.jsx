@@ -9,6 +9,14 @@ import {
 
 import { db } from '../firebase';
 
+import {
+    startOvernightAppUpdates
+} from '../services/appUpdates';
+
+import {
+    reloadWithAppUpdate
+} from '../services/appReload';
+
 const HEARTBEAT_INTERVAL = 60000;
 const MAX_SCREENSHOT_LENGTH = 750000;
 const MAX_SCREENSHOT_WIDTH = 960;
@@ -118,6 +126,11 @@ export default function DeviceTelemetry({
             return;
         }
 
+        let stopped = false;
+
+        const stopAppUpdates =
+            startOvernightAppUpdates();
+
         const deviceRef = doc(
             db,
             'locations',
@@ -195,9 +208,10 @@ export default function DeviceTelemetry({
 
                     switch (command) {
                         case 'RELOAD':
-                            window.location.reload();
+                            await reloadWithAppUpdate({
+                                canReload: () => !stopped
+                            });
                             break;
-
                         case 'SCREEN_OFF':
                             if (fullyApi) {
                                 fullyApi.startScreensaver();
@@ -312,6 +326,8 @@ export default function DeviceTelemetry({
         );
 
         return () => {
+            stopped = true;
+            stopAppUpdates();
             clearInterval(heartbeatInterval);
             unsubscribe();
         };
